@@ -1,1 +1,26 @@
-
+name: Build Mod
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Setup Java
+      uses: actions/setup-java@v3
+      with:
+        java-version: 17
+        distribution: temurin
+    - name: Build
+      run: |
+        mkdir -p src/main/java/com/wraithclient
+        echo "package com.wraithclient;" > src/main/java/com/wraithclient/WraithClient.java
+        echo "public class WraithClient { public void onInitializeClient() { System.out.println(\"WraithClient!\"); } }" >> src/main/java/com/wraithclient/WraithClient.java
+        echo '{"schemaVersion":1,"id":"wraithclient","version":"1.0.0","entrypoints":{"client":["com.wraithclient.WraithClient"]}}' > src/main/resources/fabric.mod.json
+        echo "plugins { id 'fabric-loom' version '1.5-SNAPSHOT' }" > build.gradle
+        echo "dependencies { minecraft 'com.mojang:minecraft:1.20.1' mappings 'net.fabricmc:yarn:1.20.1+build.10:v2' modImplementation 'net.fabricmc:fabric-loader:0.15.11' }" >> build.gradle
+        chmod +x gradlew 2>/dev/null || true
+        ./gradlew build || gradle build
+    - uses: actions/upload-artifact@v3
+      with:
+        name: wraithclient-mod
+        path: build/libs/*.jar
